@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b0e12">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Duo">
+<title>Duo</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<div id="app">
+
+  <!-- THEMES -->
+  <section class="view active" id="v-themes">
+    <header class="top">
+      <h1>Duo</h1>
+      <p class="sub">Backgrounds for both screens</p>
+    </header>
+    <button class="hero" id="hero" aria-label="Today's pick">
+      <img id="heroImg" alt="">
+      <span class="hero-shade"></span>
+      <span class="hero-text"><b id="heroName"></b><small>Today's pick</small></span>
+    </button>
+    <h2>Themes</h2>
+    <div class="tiles" id="tiles"></div>
+  </section>
+
+  <!-- CREATE -->
+  <section class="view" id="v-create">
+    <header class="top">
+      <h1>Create</h1>
+      <p class="sub">Describe it. Duo paints both screens.</p>
+    </header>
+    <div class="prompt">
+      <textarea id="prompt" rows="3" placeholder="Cape Manzamo at sunrise, soft mist, film grain"></textarea>
+      <button class="link" id="surprise">Surprise me</button>
+    </div>
+    <h3>Style</h3>
+    <div class="chips" id="chips"></div>
+    <h3 id="recentLabel">Recent</h3>
+    <div class="recent" id="recent"></div>
+    <div class="cta-wrap">
+      <button class="cta" id="createBtn">Create pair</button>
+      <p class="hint" id="createHint">About 20 seconds · 4K, both screens</p>
+    </div>
+  </section>
+
+  <!-- SAVED -->
+  <section class="view" id="v-saved">
+    <header class="top">
+      <h1>Saved</h1>
+      <p class="sub">Your favorites and everything you've made.</p>
+    </header>
+    <div class="grid" id="savedGrid"></div>
+    <p class="empty" id="savedEmpty">Nothing yet. Create a pair and it lands here.</p>
+    <button class="link small" id="keyBtn">Gemini key</button>
+  </section>
+
+  <nav class="tabs" id="tabs">
+    <button data-v="themes" class="on">Themes</button>
+    <button data-v="create">Create</button>
+    <button data-v="saved">Saved</button>
+  </nav>
+</div>
+
+<!-- PREVIEW (full screen) -->
+<div class="preview" id="preview" hidden>
+  <div class="stage" id="stage">
+    <div class="frame closed" id="frame">
+      <img id="pvImg" alt="">
+      <div class="clock"><small id="pvDate"></small><b id="pvTime"></b></div>
+    </div>
+    <p class="drag-hint" id="dragHint">Drag to adjust the cover</p>
+  </div>
+  <button class="back" id="pvBack" aria-label="Back">‹</button>
+  <div class="pv-bar">
+    <div class="seg" id="seg">
+      <button data-m="closed" class="on">Closed</button>
+      <button data-m="open">Open</button>
+    </div>
+    <button class="cta light" id="saveBtn">Save both to Photos</button>
+    <div class="actions">
+      <button id="remixBtn">Remix</button>
+      <button id="favBtn">Favorite</button>
+      <button id="shareBtn">Share</button>
+    </div>
+  </div>
+</div>
+
+<!-- WORKING overlay -->
+<div class="working" id="working" hidden>
+  <div class="orb"></div>
+  <p id="workText">Painting both screens…</p>
+  <small id="workSub">Usually about 20 seconds</small>
+</div>
+
+<!-- KEY sheet -->
+<div class="sheet" id="sheet" hidden>
+  <div class="sheet-card">
+    <h2>One-time setup</h2>
+    <p>Duo paints with Google's Nano Banana 3. Paste your Gemini API key once. It stays on this phone only.</p>
+    <input id="keyInput" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Paste Gemini API key">
+    <a class="link" href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Get a key at Google AI Studio</a>
+    <div class="sheet-row">
+      <button class="ghost" id="keyCancel">Cancel</button>
+      <button class="cta" id="keySave">Save</button>
+    </div>
+  </div>
+</div>
+
+<!-- SAVE fallback sheet -->
+<div class="sheet" id="saveSheet" hidden>
+  <div class="sheet-card">
+    <h2>Save to Photos</h2>
+    <p>Press and hold each image, then tap Save to Photos.</p>
+    <div class="save-pair">
+      <figure><img id="ssCover" alt="Cover screen"><figcaption>Closed · cover</figcaption></figure>
+      <figure><img id="ssInner" alt="Inner screen"><figcaption>Open · inner</figcaption></figure>
+    </div>
+    <div class="sheet-row"><button class="cta" id="ssDone">Done</button></div>
+  </div>
+</div>
+
+<div class="toast" id="toast" hidden></div>
+<script src="app.js"></script>
+</body>
+</html>
