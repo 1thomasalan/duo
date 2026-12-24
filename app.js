@@ -5,6 +5,10 @@ const MODEL = "gemini-nano-banana-3";
 const API = `https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent`;
 
 const THEMES = [
+  { id: "slow-down", name: "Slow Down", style: "Painterly", cover: true,
+    prompt: "Minimal Japanese ink artwork on warm cream paper: a red-orange sun crossed by a sweeping black brush stroke and a soft sepia ink swirl, fine ink splatter, lots of calm negative space" },
+  { id: "inflection", name: "Inflection", style: "Minimal", cover: true,
+    prompt: "Minimalist flat illustration: a lone dark figure on a thin platform over still dark green water, red spheres and soft cream rounded shapes behind, a small pale moon, warm amber sky, perfect mirror reflection" },
   { id: "blue-hour", name: "Blue Hour", style: "Photo",
     prompt: "Okinawa coastline at blue hour, calm sea with soft long-exposure water, a small rock islet with a lone pine, sky fading from deep indigo to soft peach" },
   { id: "aurora", name: "Aurora", style: "Abstract",
@@ -84,6 +88,14 @@ function coverCanvas(inner, pos) {
   const x = c.getContext("2d"); x.imageSmoothingQuality = "high"; x.drawImage(inner, sx, 0, cw, inner.height, 0, 0, COVER.w, COVER.h);
   return c;
 }
+// A separately composed cover: center-crop to the cover ratio.
+function coverFromImage(img) {
+  const r = COVER.w / COVER.h; let sw = img.naturalWidth, sh = img.naturalHeight, sx = 0, sy = 0;
+  if (sw / sh > r) { const nw = sh * r; sx = (sw - nw) / 2; sw = nw; } else { const nh = sw / r; sy = (sh - nh) / 2; sh = nh; }
+  const c = document.createElement("canvas"); c.width = COVER.w; c.height = COVER.h;
+  const x = c.getContext("2d"); x.imageSmoothingQuality = "high"; x.drawImage(img, sx, sy, sw, sh, 0, 0, COVER.w, COVER.h);
+  return c;
+}
 const toBlob = (c, q = 0.92) => new Promise((r) => c.toBlob(r, "image/jpeg", q));
 
 /* ---------- state ---------- */
@@ -103,7 +115,7 @@ $("#tabs").addEventListener("click", (e) => { const b = e.target.closest("button
 
 /* ---------- themes ---------- */
 function themePair(t) {
-  return { name: t.name, prompt: t.prompt, style: t.style, src: `themes/${t.id}-inner.jpg`, pos: 0.985, fav: false, saved: false, theme: t.id };
+  return { name: t.name, prompt: t.prompt, style: t.style, src: `themes/${t.id}-inner.jpg`, coverSrc: t.cover ? `themes/${t.id}-cover.jpg` : null, pos: 0.985, fav: false, saved: false, theme: t.id };
 }
 function renderThemes() {
   const day = Math.floor(Date.now() / 864e5); const pick = THEMES[day % THEMES.length];
@@ -200,7 +212,7 @@ async function renderSaved() {
     $("#savedGrid").appendChild(b);
   });
 }
-function openSaved(p) { openPreview({ ...p, src: URL.createObjectURL(p.blob), saved: true }); }
+function openSaved(p) { openPreview({ ...p, src: URL.createObjectURL(p.blob), coverSrc: p.coverBlob ? URL.createObjectURL(p.coverBlob) : null, saved: true }); }
 
 /* ---------- preview ---------- */
 function tick() {
@@ -211,19 +223,21 @@ function tick() {
 async function openPreview(p) {
   current = p; mode = "closed"; tick();
   $("#preview").hidden = false; document.body.style.overflow = "hidden";
-  $("#pvImg").src = p.src; await $("#pvImg").decode().catch(() => {});
-  setMode("closed"); updateFav();
+  await setMode("closed"); updateFav();
 }
-function setMode(m) {
+async function setMode(m) {
   mode = m; const f = $("#frame"); f.className = "frame " + m;
   $$("#seg button").forEach((b) => b.classList.toggle("on", b.dataset.m === m));
-  $("#dragHint").style.opacity = m === "closed" ? 1 : 0;
+  const fixed = m === "closed" && current.coverSrc;
+  $("#dragHint").style.opacity = m === "closed" && !fixed ? 1 : 0;
+  const want = fixed ? current.coverSrc : current.src;
+  if ($("#pvImg").getAttribute("src") !== want) { $("#pvImg").src = want; await $("#pvImg").decode().catch(() => {}); }
   requestAnimationFrame(layoutImg); setTimeout(layoutImg, 600);
 }
 function layoutImg() {
   const f = $("#frame"), img = $("#pvImg"); if (!img.naturalWidth) return;
   const fw = f.clientWidth, fh = f.clientHeight;
-  if (mode === "open") { Object.assign(img.style, { width: "100%", height: "100%", left: "0", transform: "none", objectFit: "cover" }); return; }
+  if (mode === "open" || current.coverSrc) { Object.assign(img.style, { width: "100%", height: "100%", left: "0", transform: "none", objectFit: "cover" }); return; }
   // closed: show the inner image at full frame height and slide it to the cover slice
   const r = INNER.w / INNER.h; const iw = fh * r;
   Object.assign(img.style, { height: fh + "px", width: iw + "px", objectFit: "cover", left: "0", transform: `translateX(${-(iw - fw) * current.pos}px)` });
@@ -234,7 +248,7 @@ window.addEventListener("resize", layoutImg);
 // drag to adjust the cover slice
 (() => {
   const f = $("#frame"); let sx = null, sp = 0;
-  f.addEventListener("pointerdown", (e) => { if (mode !== "closed") return; sx = e.clientX; sp = current.pos; f.setPointerCapture(e.pointerId); });
+  f.addEventListener("pointerdown", (e) => { if (mode !== "closed" || current.coverSrc) return; sx = e.clientX; sp = current.pos; f.setPointerCapture(e.pointerId); });
   f.addEventListener("pointermove", (e) => {
     if (sx === null) return; const fh = f.clientHeight, fw = f.clientWidth, iw = fh * INNER.w / INNER.h;
     current.pos = Math.min(1, Math.max(0, sp - (e.clientX - sx) / (iw - fw))); layoutImg();
@@ -247,7 +261,8 @@ $("#pvBack").onclick = () => { $("#preview").hidden = true; document.body.style.
 
 async function buildFiles() {
   const img = await loadImg(current.src);
-  const inner = innerCanvas(img); const cover = coverCanvas(inner, current.pos);
+  const inner = innerCanvas(img);
+  const cover = current.coverSrc ? coverFromImage(await loadImg(current.coverSrc)) : coverCanvas(inner, current.pos);
   const stamp = new Date().toISOString().slice(0, 10); const slug = (current.name || "duo").replace(/[^\w]+/g, "-").toLowerCase();
   const [cb, ib] = await Promise.all([toBlob(cover), toBlob(inner)]);
   return [new File([cb], `${stamp} duo ${slug} cover.jpg`, { type: "image/jpeg" }), new File([ib], `${stamp} duo ${slug} inner.jpg`, { type: "image/jpeg" })];
@@ -277,7 +292,8 @@ $("#favBtn").onclick = async () => {
   } else if (current.fav) {
     // favoriting a built-in theme saves a copy to Saved
     const blob = await (await fetch(current.src)).blob(); const thumb = await (await fetch(`themes/${current.theme}-thumb.jpg`)).blob();
-    const p = { id: uid(), name: current.name, prompt: current.prompt, style: current.style, blob, thumb, pos: current.pos, fav: true, created: Date.now() };
+    const coverBlob = current.coverSrc ? await (await fetch(current.coverSrc)).blob() : null;
+    const p = { id: uid(), name: current.name, prompt: current.prompt, style: current.style, blob, coverBlob, thumb, pos: current.pos, fav: true, created: Date.now() };
     await putPair(p); current = { ...current, id: p.id, saved: true };
   }
   updateFav(); toast(current.fav ? "Added to Saved" : "Removed from favorites");
