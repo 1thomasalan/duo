@@ -305,4 +305,9 @@ $("#shareBtn").onclick = async () => {
 
 /* ---------- boot ---------- */
 renderThemes(); renderChips(); renderRecent();
-if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
+// Service worker: always check for a new version, and reload once when one takes over.
+if ("serviceWorker" in navigator) {
+  navigator.serviceWorker.register("sw.js", { updateViaCache: "none" }).then((r) => r.update()).catch(() => {});
+  let reloaded = false;
+  navigator.serviceWorker.addEventListener("controllerchange", () => { if (!reloaded && navigator.serviceWorker.controller) { reloaded = true; location.reload(); } });
+}

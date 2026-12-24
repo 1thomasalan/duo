@@ -12,7 +12,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
 <link rel="icon" href="icons/icon-192.png">
-<link rel="stylesheet" href="app.css">
+<link rel="stylesheet" href="app.css?v=1.1">
 </head>
 <body>
 <div id="app">
@@ -21,7 +21,7 @@
   <section class="view active" id="v-themes">
     <header class="top">
       <h1>Duo</h1>
-      <p class="sub">Backgrounds for both screens</p>
+      <p class="sub">Backgrounds for both screens <span class="ver">v1.1</span></p>
     </header>
     <button class="hero" id="hero" aria-label="Today's pick">
       <img id="heroImg" alt="">
@@ -61,6 +61,7 @@
     <div class="grid" id="savedGrid"></div>
     <p class="empty" id="savedEmpty">Nothing yet. Create a pair and it lands here.</p>
     <button class="link small" id="keyBtn">Gemini key</button>
+    <p class="ver-foot">Duo v1.1 · Dec 24, 2026</p>
   </section>
 
   <nav class="tabs" id="tabs">
@@ -129,6 +130,6 @@
 </div>
 
 <div class="toast" id="toast" hidden></div>
-<script src="app.js"></script>
+<script src="app.js?v=1.1"></script>
 </body>
 </html>

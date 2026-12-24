@@ -122,3 +122,6 @@ textarea::placeholder{color:#5d656e}
   .grid{grid-template-columns:repeat(3,1fr)}
   #v-create.active{max-width:640px;margin:0 auto}
 }
+
+.ver{font-size:12px;color:#5d656e;margin-left:6px;letter-spacing:.02em}
+.ver-foot{text-align:center;color:#5d656e;font-size:12px;margin-top:10px}
